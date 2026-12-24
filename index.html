@@ -5,6 +5,9 @@
 <title>Merry Christmas · Get Your Gift</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#96182A">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
+<meta name="darkreader-lock">
 <!--
   手机填资料页（Fill Up & Get Prize 版本 2 用）
   ------------------------------------------------------------
@@ -52,7 +55,9 @@
   #ticket h2 { margin: 0 0 4px; font-size: 22px; color: var(--green); overflow-wrap: anywhere; }
   #ticket .how { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--ink); }
   #qr { width: 100%; max-width: 330px; margin: 0 auto; padding: 12px; background: #fff; border-radius: 16px; border: 2px solid #E3D3B4; }
-  #qr svg { display: block; width: 100%; height: auto; }
+  :root { color-scheme: only light; }
+  #qr svg, #qr img { display: block; width: 100%; height: auto; }
+  #qr img { image-rendering: pixelated; filter: none !important; opacity: 1 !important; }
   .steps { margin: 16px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; line-height: 1.45; }
   .steps li { display: flex; gap: 10px; margin-bottom: 8px; }
   .steps b { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
@@ -156,6 +161,17 @@
     q.make();
     var n = q.getModuleCount(), d = '';
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    // 画成位图：手机的「深色模式 / 强制深色」会把 SVG 的黑白改掉，位图不会被改
+    try {
+      var cell = 12, pad = 4, size = (n + pad * 2) * cell, cv = document.createElement('canvas');
+      cv.width = cv.height = size;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, size, size);
+      g.fillStyle = '#000000';
+      for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + pad) * cell, (y + pad) * cell, cell, cell);
+      var url = cv.toDataURL('image/png');
+      if (url && url.length > 200) return '<img alt="Your gift QR code" src="' + url + '">';
+    } catch (e) {}
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ' + (n + 6) + ' ' + (n + 6) + '" shape-rendering="crispEdges">' +
            '<rect x="-3" y="-3" width="' + (n + 6) + '" height="' + (n + 6) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
   }
