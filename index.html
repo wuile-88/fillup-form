@@ -187,13 +187,60 @@
     for (var k in F) { v[k] = F[k].value.replace(/\s+/g, ' ').trim(); setErr(k, ''); }
     if (v.name.length < 2) bad('name', 'Please enter your name');
     v.email = v.email.replace(/\s/g, '');
-    if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(v.email)) bad('email', 'Please enter a valid email');
+    v.email = v.email.toLowerCase();
+    var em = emailQuick(v.email);
+    if (em) bad('email', em);
     if (!/^\d{1,3}$/.test(v.age) || +v.age < 1 || +v.age > 120) bad('age', 'Invalid age');
     var digits = v.phone.replace(/\D/g, '');
     if (!/^\+?[\d\s-]+$/.test(v.phone) || digits.length < 7 || digits.length > 15) bad('phone', 'Please enter a valid phone number');
     if (first) { F[first].focus(); return null; }
     v.age = String(+v.age);
     return v;
+  }
+
+  /* ---- Email 检查 ----
+     1) 格式  2) 常见拼错的域名（gmial.com…）  3) 一次性 / 明显假的域名
+     4) 上网查这个域名能不能收信（DNS 的 MX 记录；只把 @ 后面的域名发出去，不发整个地址）
+     查不到网络时放行，不卡住玩家。注意：这只能确认「域名是真的」，确认不了「这个人的信箱存在」。 */
+  var TYPO = { 'gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmal.com':'gmail.com','gmil.com':'gmail.com','gnail.com':'gmail.com',
+    'gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','gmail.om':'gmail.com','gmaill.com':'gmail.com','gmail.comm':'gmail.com',
+    'hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com','hotnail.com':'hotmail.com',
+    'yaho.com':'yahoo.com','yahooo.com':'yahoo.com','yhoo.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.co':'yahoo.com',
+    'outlok.com':'outlook.com','outloo.com':'outlook.com','outlook.con':'outlook.com','outlook.co':'outlook.com',
+    'iclod.com':'icloud.com','icloud.con':'icloud.com','icoud.com':'icloud.com','icloud.co':'icloud.com' };
+  var FAKE = ['example.com','example.org','example.net','test.com','email.com','mailinator.com','guerrillamail.com','sharklasers.com','10minutemail.com',
+    'tempmail.com','temp-mail.org','yopmail.com','trashmail.com','getnada.com','throwawaymail.com','maildrop.cc','dispostable.com','fakeinbox.com','tempail.com','mail.tm'];
+  var KNOWN = ['gmail.com','googlemail.com','yahoo.com','yahoo.com.my','yahoo.com.sg','yahoo.co.uk','ymail.com','hotmail.com','hotmail.my','outlook.com','live.com','live.com.my','msn.com','icloud.com','me.com','qq.com','163.com','126.com','proton.me','protonmail.com'];
+  function emailQuick(e) {
+    var m = /^([a-z0-9._%+-]+)@((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})$/.exec(e);
+    if (!m || /\.\./.test(m[1]) || /^\.|\.$/.test(m[1])) return 'Please enter a valid email';
+    if (TYPO[m[2]]) return 'Did you mean ' + m[1] + '@' + TYPO[m[2]] + '?';
+    if (FAKE.indexOf(m[2]) >= 0) return 'Please use your real email address';
+    return '';
+  }
+  function dns(host, name, type) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
+    return fetch('https://' + host + '?name=' + encodeURIComponent(name) + '&type=' + type, { headers: { accept: 'application/dns-json' }, signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
+      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function lookup(name, type) {
+    return dns('cloudflare-dns.com/dns-query', name, type).catch(function () { return dns('dns.google/resolve', name, type); });
+  }
+  function has(j, typeNo) { return !!(j && j.Answer && j.Answer.some(function (a) { return a.type === typeNo; })); }
+  // 回传 '' = 可以；回传文字 = 错误提示
+  function emailDeep(e) {
+    var dom = e.slice(e.indexOf('@') + 1), NO = 'This email address doesn\u2019t look real \u2014 please check it';
+    if (KNOWN.indexOf(dom) >= 0 || !window.fetch) return Promise.resolve('');
+    return lookup(dom, 'MX').then(function (j) {
+      if (j.Status === 3) return NO;                                   // 域名不存在
+      if (has(j, 15)) {
+        var nul = j.Answer.filter(function (a) { return a.type === 15; }).every(function (a) { return /\s\.$/.test(a.data); });
+        return nul ? NO : '';                                          // "0 ." = 这个域名声明不收信
+      }
+      return lookup(dom, 'A').then(function (a) { return has(a, 1) ? '' : NO; });   // 没有 MX：有 A 记录也算能收信
+    }).catch(function () { return ''; });                              // 查不到（没网络）就放行
   }
 
   function showTicket(t) {
@@ -218,13 +265,19 @@
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var v = validate();
-    if (!v) return;
-    v.rid = rid();
-    var t = { name: v.name, code: encode(v), form: { name: v.name, email: v.email, age: v.age, phone: v.phone } };
-    try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (err) {}
-    if (document.activeElement) document.activeElement.blur();
-    showTicket(t);
+    var v = validate(), btn = $('form').querySelector('button[type=submit]');
+    if (!v || btn.disabled) return;
+    var label = btn.innerHTML;
+    btn.disabled = true; btn.textContent = 'CHECKING\u2026';
+    emailDeep(v.email).then(function (msg) {
+      btn.disabled = false; btn.innerHTML = label;
+      if (msg) { setErr('email', msg); F.email.focus(); return; }
+      v.rid = rid();
+      var t = { name: v.name, code: encode(v), form: { name: v.name, email: v.email, age: v.age, phone: v.phone } };
+      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (err) {}
+      if (document.activeElement) document.activeElement.blur();
+      showTicket(t);
+    });
   });
   $('again').addEventListener('click', function () {
     var t = null;
