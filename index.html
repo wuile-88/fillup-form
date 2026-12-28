@@ -2,124 +2,163 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Merry Christmas · Get Your Gift</title>
+<title>Microsoft Copilot · Survey</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#96182A">
+<meta name="theme-color" content="#E1F2F8">
 <meta name="color-scheme" content="only light">
 <meta name="supported-color-schemes" content="light">
 <meta name="darkreader-lock">
 <!--
-  手机填资料页（Fill Up & Get Prize 版本 2 用）
-  ------------------------------------------------------------
-  玩家用手机扫「入口 QR」打开这一页 -> 填 Name / Email / Age / Phone -> 页面生成一个「个人 QR」
-  -> 玩家到售货机前按 START，把这个 QR 给扫码器 / 镜头扫 -> 机器读出资料、存进资料库 -> 选奖品。
-
-  这一页是纯静态的：不连任何服务器，资料直接编码在个人 QR 里（FP2 + Base32），
-  所以售货机不需要联网，这个文件夹（index.html + qrcode.js）放到任何能放网页的地方都行。
-  想改文字 / 颜色直接改这个文件。编码格式必须和 server.js 里的 decodeTicket 保持一致。
+  手机问卷页（玩家扫「入口 QR」打开）。纯静态：这个文件 + qrcode.js + header.png，放到任何能放网页的地方都能用。
+  填完 -> 在手机上生成「个人 QR」（资料就编码在 QR 里，不经过任何服务器）-> 到机器前点 Copilot 标志 -> 给扫码器扫 -> 选盲盒。
+  改了题目 / 选项的话，server.js 里的 Q7 / Q8 / Q9 和 decodeTicket 要跟着改。
 -->
 <style>
+  :root { color-scheme: only light; --ink: #111; --mut: #5d6470; --line: #d9dbe3; --bad: #c4262e; --blue: #2f6fe0; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  :root { --red: #B3202E; --red-deep: #6E0F1A; --green: #1F6B45; --gold: #F2C96B; --cream: #FFF8EA; --ink: #3A1A12; }
-  html { background: #5A0B14; }
+  html, body { margin: 0; min-height: 100%; }
   body {
-    margin: 0; min-height: 100vh; min-height: 100dvh; padding: 0 18px calc(28px + env(safe-area-inset-bottom));
-    font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", Arial, sans-serif; color: var(--cream);
-    background: radial-gradient(900px 600px at 50% 0, #C92F3C 0%, #96182A 45%, #5A0B14 100%) no-repeat #5A0B14;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--ink);
+    background:
+      radial-gradient(120% 40% at 0% 100%, rgba(90,160,225,.75), rgba(90,160,225,0) 60%),
+      linear-gradient(168deg, #e1f2f8 0%, #dff0f6 16%, #fdf1f6 34%, #f6e6f0 58%, #dcd2ea 80%, #c5c6e8 100%);
+    background-attachment: fixed; -webkit-text-size-adjust: 100%;
   }
-  .lights { height: 26px; margin: 0 -18px; background:
-      radial-gradient(circle 6px at 6px 12px, #FFD75E 98%, transparent) 10px 0 / 72px 26px repeat-x,
-      radial-gradient(circle 6px at 6px 12px, #FF7A7A 98%, transparent) 34px 3px / 72px 26px repeat-x,
-      radial-gradient(circle 6px at 6px 12px, #6FE0A0 98%, transparent) 58px 1px / 72px 26px repeat-x;
-    filter: drop-shadow(0 0 5px rgba(255,220,120,.7)); }
-  header { text-align: center; padding: 14px 0 18px; }
-  header h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700; font-size: 38px; line-height: 1.1; color: var(--gold); text-shadow: 0 2px 0 #7c5a12, 0 6px 14px rgba(0,0,0,.4); }
-  header p { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
-  .card { max-width: 460px; margin: 0 auto; padding: 22px 20px 20px; border-radius: 24px; background: var(--cream); color: var(--ink); border: 3px solid var(--gold); box-shadow: 0 16px 36px rgba(0,0,0,.4); }
-  label { display: block; margin: 0 0 6px 4px; font-size: 15px; font-weight: 700; color: var(--green); }
-  label::after { content: ' *'; color: var(--red); }
-  input { display: block; width: 100%; height: 52px; padding: 0 14px; font-size: 18px; font-weight: 600; color: var(--ink); background: #fff; border: 2px solid #E3D3B4; border-radius: 13px; outline: none; -webkit-appearance: none; appearance: none; }
-  input:focus { border-color: var(--green); box-shadow: 0 0 0 4px rgba(31,107,69,.18); }
-  input::placeholder { color: #C9BBA3; font-weight: 400; }
-  .field { margin-bottom: 4px; }
-  .field.bad input { border-color: var(--red); background: #FFF1F0; }
-  .err { min-height: 22px; padding: 3px 6px 0; font-size: 13px; font-weight: 600; color: var(--red); }
-  .row { display: flex; gap: 12px; }
-  .row .age { flex: 0 0 96px; }
-  .row .phone { flex: 1; min-width: 0; }
-  button.main { display: block; width: 100%; height: 58px; margin-top: 8px; border: 0; border-radius: 29px; font-size: 19px; font-weight: 800; letter-spacing: .06em; color: #fff; background: linear-gradient(#D43B49, #A81826); box-shadow: 0 5px 0 #6E0F1A; }
-  button.main:active { transform: translateY(4px); box-shadow: 0 1px 0 #6E0F1A; }
-  .note { margin: 14px 4px 0; font-size: 12.5px; line-height: 1.5; color: #8a7a5c; text-align: center; }
+  .hdr { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 0 calc(34px + env(safe-area-inset-bottom)); }
+  .lead { margin: 2px 26px 16px; font-size: 16px; line-height: 1.35; }
+  .card { margin: 0 18px; padding: 22px 18px 8px; border-radius: 22px; background: rgba(244,243,246,.86); box-shadow: 0 8px 22px rgba(60,60,110,.22), inset 0 0 0 1px rgba(255,255,255,.7); }
+  .q { margin: 0 0 20px; }
+  .q > label, .q > .t { display: block; margin: 0 0 7px; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .q .n { color: var(--blue); margin-right: 6px; }
+  .q .hint { display: block; font-weight: 400; font-style: italic; font-size: 13px; color: var(--mut); margin-top: 2px; }
+  input[type=text], input[type=email], input[type=tel] {
+    width: 100%; height: 48px; padding: 0 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink);
+    font: inherit; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none;
+  }
+  input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47,111,224,.18); }
+  .opt { display: flex; align-items: flex-start; gap: 11px; padding: 11px 12px; margin: 0 0 7px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; line-height: 1.3; cursor: pointer; }
+  .opt input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+  .opt.on { border-color: var(--blue); background: #f1f6ff; }
+  #q8-other { margin: 0 0 7px; }
+  #q8-other[hidden] { display: none; }
+  .err { font-size: 13px; font-weight: 600; color: var(--bad); margin-top: 5px; }
+  .q.bad input[type=text], .q.bad input[type=email], .q.bad input[type=tel] { border-color: var(--bad); }
+  .q.bad .opt { border-color: #e6b3b6; }
+  .submit { display: block; margin: 24px auto 0; padding: 5px; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(100deg, #16e0c8, #2b7be4 45%, #7a4fd8 70%, #c22fb8); box-shadow: 0 6px 16px rgba(70,60,160,.35); }
+  .submit span { display: flex; align-items: center; gap: 12px; padding: 11px 34px 11px 26px; border-radius: 999px; background: linear-gradient(#f4f4f7, #dcdce4); font: inherit; font-size: 20px; font-weight: 700; color: #111; }
+  .submit svg { width: 26px; height: 26px; }
+  .submit:active { transform: translateY(2px); }
+  .tc { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--mut); }
 
-  #ticket { text-align: center; }
-  #ticket h2 { margin: 0 0 4px; font-size: 22px; color: var(--green); overflow-wrap: anywhere; }
-  #ticket .how { margin: 0 0 14px; font-size: 15px; font-weight: 600; color: var(--ink); }
-  #qr { width: 100%; max-width: 330px; margin: 0 auto; padding: 12px; background: #fff; border-radius: 16px; border: 2px solid #E3D3B4; }
-  :root { color-scheme: only light; }
+  #ticket[hidden], #form[hidden] { display: none; }
+  #ticket .card { padding: 24px 18px 20px; text-align: center; }
+  #ticket h2 { margin: 0 0 4px; font-size: 24px; }
+  #ticket .sub { margin: 0 0 16px; font-size: 16px; }
+  #qr { width: 100%; max-width: 340px; margin: 0 auto; padding: 10px; background: #fff; border-radius: 16px; border: 1.5px solid var(--line); }
   #qr svg, #qr img { display: block; width: 100%; height: auto; }
   #qr img { image-rendering: pixelated; filter: none !important; opacity: 1 !important; }
-  .steps { margin: 16px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; line-height: 1.45; }
-  .steps li { display: flex; gap: 10px; margin-bottom: 8px; }
-  .steps b { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-size: 14px; display: flex; align-items: center; justify-content: center; }
-  button.link { margin-top: 14px; padding: 8px 12px; border: 0; background: none; font-size: 14px; font-weight: 600; color: #8a7a5c; text-decoration: underline; }
-  [hidden] { display: none !important; }
+  ol.steps { list-style: none; margin: 20px 4px 0; padding: 0; text-align: left; counter-reset: s; }
+  ol.steps li { position: relative; padding: 0 0 12px 40px; font-size: 15px; line-height: 1.35; counter-increment: s; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2b7be4, #c22fb8); }
+  .tip { margin: 6px 0 0; font-size: 13px; color: var(--mut); }
+  #again { margin: 14px auto 0; display: block; border: 0; background: none; font: inherit; font-size: 14px; color: var(--mut); text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
-<div class="lights"></div>
-<header>
-  <h1>Merry Christmas</h1>
-  <p id="lead">Fill in your details to get your gift 🎁</p>
-</header>
+<div class="wrap">
+  <img class="hdr" src="header.png" alt="Tec D · A TD SYNNEX Company · Microsoft" width="900" height="168">
 
-<form class="card" id="form" novalidate autocomplete="on">
-  <div class="field" data-f="name">
-    <label for="f-name">Name</label>
-    <input id="f-name" name="name" type="text" maxlength="40" autocomplete="name" autocapitalize="words" placeholder="Your full name">
-    <div class="err"></div>
-  </div>
-  <div class="field" data-f="email">
-    <label for="f-email">Email</label>
-    <input id="f-email" name="email" type="email" maxlength="60" autocomplete="email" autocapitalize="off" inputmode="email" placeholder="name@example.com">
-    <div class="err"></div>
-  </div>
-  <div class="row">
-    <div class="field age" data-f="age">
-      <label for="f-age">Age</label>
-      <input id="f-age" name="age" type="text" maxlength="3" inputmode="numeric" pattern="[0-9]*" placeholder="Age">
-      <div class="err"></div>
-    </div>
-    <div class="field phone" data-f="phone">
-      <label for="f-phone">Phone Number</label>
-      <input id="f-phone" name="phone" type="tel" maxlength="16" autocomplete="tel" inputmode="tel" placeholder="e.g. 0123456789">
-      <div class="err"></div>
-    </div>
-  </div>
-  <button class="main" type="submit">GET MY QR CODE</button>
-  <p class="note">Your details are only used for this event.</p>
-</form>
+  <form id="form" novalidate autocomplete="on">
+    <p class="lead">Please take a few minutes to complete the survey.</p>
+    <div class="card">
+      <div class="q" data-f="company"><label for="f-company"><span class="n">Q1</span>Company Name</label>
+        <input id="f-company" type="text" maxlength="40" autocomplete="organization"><div class="err"></div></div>
+      <div class="q" data-f="first"><label for="f-first"><span class="n">Q2</span>First Name</label>
+        <input id="f-first" type="text" maxlength="25" autocomplete="given-name"><div class="err"></div></div>
+      <div class="q" data-f="last"><label for="f-last"><span class="n">Q3</span>Last Name</label>
+        <input id="f-last" type="text" maxlength="25" autocomplete="family-name"><div class="err"></div></div>
+      <div class="q" data-f="email"><label for="f-email"><span class="n">Q4</span>Work Email<span class="hint">@gmail.com or @outlook.com only</span></label>
+        <input id="f-email" type="email" maxlength="50" autocomplete="email" autocapitalize="off" inputmode="email" placeholder="name@gmail.com"><div class="err"></div></div>
+      <div class="q" data-f="phone"><label for="f-phone"><span class="n">Q5</span>Mobile Number<span class="hint">Numbers only, e.g. 0122221212</span></label>
+        <input id="f-phone" type="tel" maxlength="11" autocomplete="tel-national" inputmode="numeric" placeholder="0122221212"><div class="err"></div></div>
+      <div class="q" data-f="job"><label for="f-job"><span class="n">Q6</span>Job Title</label>
+        <input id="f-job" type="text" maxlength="30" autocomplete="organization-title"><div class="err"></div></div>
 
-<div class="card" id="ticket" hidden>
-  <h2 id="t-name"></h2>
-  <p class="how">This is your gift code</p>
-  <div id="qr"></div>
-  <ol class="steps">
-    <li><b>1</b><span>Go to the vending machine and tap <strong>START</strong>.</span></li>
-    <li><b>2</b><span>Show this QR code to the scanner (turn your screen brightness up).</span></li>
-    <li><b>3</b><span>Pick your gift! Each code works once.</span></li>
-  </ol>
-  <p class="note">Tip: take a screenshot so you don't lose it.</p>
-  <button class="link" id="again" type="button">Wrong details? Fill in again</button>
+      <div class="q" data-f="q7"><div class="t"><span class="n">Q7</span>Which AI-powered solutions are you most interested in exploring for your organization?<span class="hint">Multiple selections allowed</span></div>
+        <div class="opts" data-type="checkbox" data-name="q7"></div><div class="err"></div></div>
+      <div class="q" data-f="q8"><div class="t"><span class="n">Q8</span>Which business areas would your organization like to improve through AI?<span class="hint">Multiple selections allowed</span></div>
+        <div class="opts" data-type="checkbox" data-name="q8"></div>
+        <input id="q8-other" type="text" maxlength="40" placeholder="Please specify" hidden><div class="err"></div></div>
+      <div class="q" data-f="q9"><div class="t"><span class="n">Q9</span>Would you be interested in exploring how Copilot or Cowork could support your business?</div>
+        <div class="opts" data-type="radio" data-name="q9"></div><div class="err"></div></div>
+    </div>
+    <button class="submit" type="submit"><span>
+      <svg viewBox="0 0 24 24" fill="#555" aria-hidden="true"><path d="M15 3l1.8 5.2L22 10l-5.2 1.8L15 17l-1.8-5.2L8 10l5.2-1.8zM6 13l1.1 2.9L10 17l-2.9 1.1L6 21l-1.1-2.9L2 17l2.9-1.1z"/></svg>
+      <b>Submit</b></span></button>
+    <p class="tc">*Terms and conditions apply.</p>
+  </form>
+
+  <div id="ticket" hidden>
+    <p class="lead">Thank you for completing the survey!</p>
+    <div class="card">
+      <h2 id="t-name"></h2>
+      <p class="sub">This is your gift QR code</p>
+      <div id="qr"></div>
+      <ol class="steps">
+        <li>Go to the vending machine and tap the <b>Copilot logo</b> on the screen.</li>
+        <li>Show this QR code to the scanner (turn your screen brightness up).</li>
+        <li>Select one number to get your blind box. Each code works once.</li>
+      </ol>
+      <p class="tip">Tip: take a screenshot so you don’t lose it.</p>
+    </div>
+    <button id="again" type="button">Wrong details? Fill in again</button>
+  </div>
 </div>
 
 <script src="qrcode.js"></script>
 <script>
 (function () {
-  var KEY = 'fp2-ticket';
+  'use strict';
+  var KEY = 'fp3-ticket';
   var $ = function (id) { return document.getElementById(id); };
-  var F = { name: $('f-name'), email: $('f-email'), age: $('f-age'), phone: $('f-phone') };
+  var TEXT = ['company', 'first', 'last', 'email', 'phone', 'job'];
+  var F = {}; TEXT.forEach(function (k) { F[k] = $('f-' + k); });
 
-  /* ---- 个人 QR 的编码：FP2 + Base32( UTF-8("rid\nname\nemail\nage\nphone") + 2 字节校验 )
+  // 选项：顺序必须和 server.js 里的 Q7 / Q8 / Q9 一样（个人 QR 里只存选了第几个）
+  var OPTS = {
+    q7: ['Microsoft Copilot', 'Cowork', 'Both solutions', 'Not sure, would like to learn more'],
+    q8: ['Automating repetitive tasks and workflows', 'Improving employee productivity', 'Enhancing collaboration and communication',
+         'Data analysis and reporting', 'Streamlining business processes', 'Others'],
+    q9: ['Yes, arrange a product demonstration', 'Yes, interested in a free consultation', 'Yes, would like pricing and licensing information',
+         'Interested, but not ready for a discussion', 'Not interested at this stage']
+  };
+  var OTHER = '6';                                 // Q8 的第 6 个 = Others
+  document.querySelectorAll('.opts').forEach(function (box) {
+    var name = box.dataset.name;
+    OPTS[name].forEach(function (t, i) {
+      var l = document.createElement('label'); l.className = 'opt';
+      var inp = document.createElement('input'); inp.type = box.dataset.type; inp.name = name; inp.value = String(i + 1);
+      l.appendChild(inp); l.appendChild(document.createTextNode(t));
+      box.appendChild(l);
+    });
+    box.addEventListener('change', function () { paint(); setErr(name, ''); });
+  });
+  function paint() {
+    document.querySelectorAll('.opt').forEach(function (l) { l.classList.toggle('on', l.firstChild.checked); });
+    $('q8-other').hidden = !document.querySelector('input[name=q8][value="' + OTHER + '"]').checked;
+  }
+  function picked(name) {
+    return Array.prototype.map.call(document.querySelectorAll('input[name=' + name + ']:checked'), function (i) { return i.value; }).join('');
+  }
+  function setPicked(name, digits) {
+    document.querySelectorAll('input[name=' + name + ']').forEach(function (i) { i.checked = String(digits || '').indexOf(i.value) >= 0; });
+  }
+
+  /* ---- 个人 QR 的编码：FP3 + Base32( UTF-8(11 栏用换行隔开) + 2 字节校验 )
+     栏位：编号, company, first, last, email, phone, job, q7, q8, q8 other, q9
      只含 A-Z 和 2-7：扫码器当键盘打字时不受键盘布局 / 大小写影响，QR 也可以用省空间的字母数字模式。 ---- */
   var B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   function b32(bytes) {
@@ -152,18 +191,17 @@
     return s;
   }
   function encode(v) {
-    var b = utf8([v.rid, v.name, v.email, v.age, v.phone].join('\n'));
-    return 'FP2' + b32(b.concat(sum16(b)));
+    var b = utf8([v.rid, v.company, v.first, v.last, v.email, v.phone, v.job, v.q7, v.q8, v.q8other, v.q9].join('\n'));
+    return 'FP3' + b32(b.concat(sum16(b)));
   }
-  function qrSvg(text) {
-    var q = qrcode(0, 'M');
+  function qrHtml(text) {
+    var q = qrcode(0, 'L');
     q.addData(text, 'Alphanumeric');
     q.make();
     var n = q.getModuleCount(), d = '';
-    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
     // 画成位图：手机的「深色模式 / 强制深色」会把 SVG 的黑白改掉，位图不会被改
     try {
-      var cell = 12, pad = 4, size = (n + pad * 2) * cell, cv = document.createElement('canvas');
+      var cell = 10, pad = 4, size = (n + pad * 2) * cell, cv = document.createElement('canvas');
       cv.width = cv.height = size;
       var g = cv.getContext('2d');
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, size, size);
@@ -172,125 +210,90 @@
       var url = cv.toDataURL('image/png');
       if (url && url.length > 200) return '<img alt="Your gift QR code" src="' + url + '">';
     } catch (e) {}
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 ' + (n + 6) + ' ' + (n + 6) + '" shape-rendering="crispEdges">' +
-           '<rect x="-3" y="-3" width="' + (n + 6) + '" height="' + (n + 6) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 ' + (n + 8) + ' ' + (n + 8) + '" shape-rendering="crispEdges">' +
+           '<rect x="-4" y="-4" width="' + (n + 8) + '" height="' + (n + 8) + '" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
   }
 
   function setErr(k, msg) {
-    var f = F[k].closest('.field');
-    f.classList.toggle('bad', !!msg);
-    f.querySelector('.err').textContent = msg || '';
+    var q = document.querySelector('.q[data-f="' + k + '"]');
+    q.classList.toggle('bad', !!msg);
+    q.querySelector('.err').textContent = msg || '';
   }
   function validate() {
     var v = {}, first = null;
     function bad(k, m) { setErr(k, m); if (!first) first = k; }
-    for (var k in F) { v[k] = F[k].value.replace(/\s+/g, ' ').trim(); setErr(k, ''); }
-    if (v.name.length < 2) bad('name', 'Please enter your name');
-    v.email = v.email.replace(/\s/g, '');
-    v.email = v.email.toLowerCase();
-    var em = emailQuick(v.email);
-    if (em) bad('email', em);
-    if (!/^\d{1,3}$/.test(v.age) || +v.age < 1 || +v.age > 120) bad('age', 'Invalid age');
-    var digits = v.phone.replace(/\D/g, '');
-    if (!/^\+?[\d\s-]+$/.test(v.phone) || digits.length < 7 || digits.length > 15) bad('phone', 'Please enter a valid phone number');
-    if (first) { F[first].focus(); return null; }
-    v.age = String(+v.age);
+    ['company', 'first', 'last', 'email', 'phone', 'job', 'q7', 'q8', 'q9'].forEach(function (k) { setErr(k, ''); });
+    TEXT.forEach(function (k) { v[k] = F[k].value.replace(/\s+/g, ' ').trim(); });
+    if (v.company.length < 2) bad('company', 'Please enter your company name');
+    if (!v.first) bad('first', 'Please enter your first name');
+    if (!v.last) bad('last', 'Please enter your last name');
+    v.email = v.email.replace(/\s/g, '').toLowerCase();
+    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(v.email) || /\.\./.test(v.email) || /^\.|\.@/.test(v.email)) bad('email', 'Please enter a valid email');
+    else if (!/@(gmail|outlook)\.com$/.test(v.email)) bad('email', 'Only @gmail.com or @outlook.com emails are accepted');
+    if (/\D/.test(v.phone)) bad('phone', 'Numbers only \u2014 no dash, space or +60 (e.g. 0122221212)');
+    else if (!/^0\d{8,10}$/.test(v.phone)) bad('phone', 'Please enter a valid mobile number starting with 0 (e.g. 0122221212)');
+    if (v.job.length < 2) bad('job', 'Please enter your job title');
+    v.q7 = picked('q7'); v.q8 = picked('q8'); v.q9 = picked('q9');
+    v.q8other = v.q8.indexOf(OTHER) >= 0 ? $('q8-other').value.replace(/\s+/g, ' ').trim() : '';
+    if (!v.q7) bad('q7', 'Please select at least one');
+    if (!v.q8) bad('q8', 'Please select at least one');
+    else if (v.q8.indexOf(OTHER) >= 0 && !v.q8other) bad('q8', 'Please specify \u201cOthers\u201d');
+    if (!v.q9) bad('q9', 'Please select one');
+    if (first) {
+      var q = document.querySelector('.q[data-f="' + first + '"]');
+      if (F[first]) F[first].focus({ preventScroll: true });
+      q.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return null;
+    }
     return v;
-  }
-
-  /* ---- Email 检查 ----
-     1) 格式  2) 常见拼错的域名（gmial.com…）  3) 一次性 / 明显假的域名
-     4) 上网查这个域名能不能收信（DNS 的 MX 记录；只把 @ 后面的域名发出去，不发整个地址）
-     查不到网络时放行，不卡住玩家。注意：这只能确认「域名是真的」，确认不了「这个人的信箱存在」。 */
-  var TYPO = { 'gmial.com':'gmail.com','gmai.com':'gmail.com','gamil.com':'gmail.com','gmal.com':'gmail.com','gmil.com':'gmail.com','gnail.com':'gmail.com',
-    'gmail.co':'gmail.com','gmail.con':'gmail.com','gmail.cm':'gmail.com','gmail.om':'gmail.com','gmaill.com':'gmail.com','gmail.comm':'gmail.com',
-    'hotmial.com':'hotmail.com','hotmai.com':'hotmail.com','hotmal.com':'hotmail.com','hotmail.con':'hotmail.com','hotmail.co':'hotmail.com','hotnail.com':'hotmail.com',
-    'yaho.com':'yahoo.com','yahooo.com':'yahoo.com','yhoo.com':'yahoo.com','yahoo.con':'yahoo.com','yahoo.co':'yahoo.com',
-    'outlok.com':'outlook.com','outloo.com':'outlook.com','outlook.con':'outlook.com','outlook.co':'outlook.com',
-    'iclod.com':'icloud.com','icloud.con':'icloud.com','icoud.com':'icloud.com','icloud.co':'icloud.com' };
-  var FAKE = ['example.com','example.org','example.net','test.com','email.com','mailinator.com','guerrillamail.com','sharklasers.com','10minutemail.com',
-    'tempmail.com','temp-mail.org','yopmail.com','trashmail.com','getnada.com','throwawaymail.com','maildrop.cc','dispostable.com','fakeinbox.com','tempail.com','mail.tm'];
-  var KNOWN = ['gmail.com','googlemail.com','yahoo.com','yahoo.com.my','yahoo.com.sg','yahoo.co.uk','ymail.com','hotmail.com','hotmail.my','outlook.com','live.com','live.com.my','msn.com','icloud.com','me.com','qq.com','163.com','126.com','proton.me','protonmail.com'];
-  function emailQuick(e) {
-    var m = /^([a-z0-9._%+-]+)@((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,})$/.exec(e);
-    if (!m || /\.\./.test(m[1]) || /^\.|\.$/.test(m[1])) return 'Please enter a valid email';
-    if (TYPO[m[2]]) return 'Did you mean ' + m[1] + '@' + TYPO[m[2]] + '?';
-    if (FAKE.indexOf(m[2]) >= 0) return 'Please use your real email address';
-    return '';
-  }
-  function dns(host, name, type) {
-    var ctl = window.AbortController ? new AbortController() : null;
-    var t = setTimeout(function () { if (ctl) ctl.abort(); }, 4000);
-    return fetch('https://' + host + '?name=' + encodeURIComponent(name) + '&type=' + type, { headers: { accept: 'application/dns-json' }, signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('http'); return r.json(); })
-      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
-  }
-  function lookup(name, type) {
-    return dns('cloudflare-dns.com/dns-query', name, type).catch(function () { return dns('dns.google/resolve', name, type); });
-  }
-  function has(j, typeNo) { return !!(j && j.Answer && j.Answer.some(function (a) { return a.type === typeNo; })); }
-  // 回传 '' = 可以；回传文字 = 错误提示
-  function emailDeep(e) {
-    var dom = e.slice(e.indexOf('@') + 1), NO = 'This email address doesn\u2019t look real \u2014 please check it';
-    if (KNOWN.indexOf(dom) >= 0 || !window.fetch) return Promise.resolve('');
-    return lookup(dom, 'MX').then(function (j) {
-      if (j.Status === 3) return NO;                                   // 域名不存在
-      if (has(j, 15)) {
-        var nul = j.Answer.filter(function (a) { return a.type === 15; }).every(function (a) { return /\s\.$/.test(a.data); });
-        return nul ? NO : '';                                          // "0 ." = 这个域名声明不收信
-      }
-      return lookup(dom, 'A').then(function (a) { return has(a, 1) ? '' : NO; });   // 没有 MX：有 A 记录也算能收信
-    }).catch(function () { return ''; });                              // 查不到（没网络）就放行
   }
 
   function showTicket(t) {
     $('t-name').textContent = 'Hi ' + t.name + '!';
-    $('qr').innerHTML = qrSvg(t.code);
+    $('qr').innerHTML = qrHtml(t.code);
     $('form').hidden = true; $('ticket').hidden = false;
-    $('lead').textContent = 'You\u2019re all set! 🎄';
     window.scrollTo(0, 0);
   }
-  function showForm() {
-    $('ticket').hidden = true; $('form').hidden = false;
-    $('lead').textContent = 'Fill in your details to get your gift 🎁';
-  }
+  function showForm() { $('ticket').hidden = true; $('form').hidden = false; }
 
-  for (var k in F) (function (k) {
+  TEXT.forEach(function (k) {
     F[k].addEventListener('input', function () {
-      if (k === 'age') F[k].value = F[k].value.replace(/\D/g, '').slice(0, 3);
-      if (k === 'phone') F[k].value = F[k].value.replace(/[^\d+\s-]/g, '');
+      if (k === 'phone') F[k].value = F[k].value.replace(/\D/g, '').slice(0, 11);    // 只收数字：+60、横线、空格都打不进去
       setErr(k, '');
     });
-  })(k);
+  });
+  $('q8-other').addEventListener('input', function () { setErr('q8', ''); });
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
-    var v = validate(), btn = $('form').querySelector('button[type=submit]');
-    if (!v || btn.disabled) return;
-    var label = btn.innerHTML;
-    btn.disabled = true; btn.textContent = 'CHECKING\u2026';
-    emailDeep(v.email).then(function (msg) {
-      btn.disabled = false; btn.innerHTML = label;
-      if (msg) { setErr('email', msg); F.email.focus(); return; }
-      v.rid = rid();
-      var t = { name: v.name, code: encode(v), form: { name: v.name, email: v.email, age: v.age, phone: v.phone } };
-      try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (err) {}
-      if (document.activeElement) document.activeElement.blur();
-      showTicket(t);
-    });
+    var v = validate();
+    if (!v) return;
+    v.rid = rid();
+    var t = { name: v.first, code: encode(v), form: v };
+    try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (err) {}
+    if (document.activeElement) document.activeElement.blur();
+    showTicket(t);
   });
   $('again').addEventListener('click', function () {
     var t = null;
     try { t = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY); } catch (err) {}
-    if (t && t.form) for (var k in F) F[k].value = t.form[k] || '';
+    if (t && t.form) {
+      TEXT.forEach(function (k) { F[k].value = t.form[k] || ''; });
+      setPicked('q7', t.form.q7); setPicked('q8', t.form.q8); setPicked('q9', t.form.q9);
+      $('q8-other').value = t.form.q8other || '';
+      paint();
+    }
     showForm();
+    window.scrollTo(0, 0);
   });
 
   // 关掉页面再打开：还是显示上次那个码（不然玩家走到机器前码没了）
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && /^FP2[A-Z2-7]{20,}$/.test(saved.code)) showTicket(saved);
+    if (saved && /^FP3[A-Z2-7]{20,}$/.test(saved.code)) showTicket(saved);
   } catch (err) {}
+  try { localStorage.removeItem('fp2-ticket'); } catch (err) {}
 })();
 </script>
 </body>
