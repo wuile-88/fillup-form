@@ -80,8 +80,8 @@
         <input id="f-first" type="text" maxlength="25" autocomplete="given-name"><div class="err"></div></div>
       <div class="q" data-f="last"><label for="f-last"><span class="n">Q3</span>Last Name</label>
         <input id="f-last" type="text" maxlength="25" autocomplete="family-name"><div class="err"></div></div>
-      <div class="q" data-f="email"><label for="f-email"><span class="n">Q4</span>Work Email<span class="hint">@gmail.com or @outlook.com only</span></label>
-        <input id="f-email" type="email" maxlength="50" autocomplete="email" autocapitalize="off" inputmode="email" placeholder="name@gmail.com"><div class="err"></div></div>
+      <div class="q" data-f="email"><label for="f-email"><span class="n">Q4</span>Work Email</label>
+        <input id="f-email" type="email" maxlength="50" autocomplete="email" autocapitalize="off" inputmode="email" placeholder="name@company.com"><div class="err"></div></div>
       <div class="q" data-f="phone"><label for="f-phone"><span class="n">Q5</span>Mobile Number<span class="hint">Numbers only, e.g. 0122221212</span></label>
         <input id="f-phone" type="tel" maxlength="11" autocomplete="tel-national" inputmode="numeric" placeholder="0122221212"><div class="err"></div></div>
       <div class="q" data-f="job"><label for="f-job"><span class="n">Q6</span>Job Title</label>
@@ -229,8 +229,8 @@
     if (!v.first) bad('first', 'Please enter your first name');
     if (!v.last) bad('last', 'Please enter your last name');
     v.email = v.email.replace(/\s/g, '').toLowerCase();
-    if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(v.email) || /\.\./.test(v.email) || /^\.|\.@/.test(v.email)) bad('email', 'Please enter a valid email');
-    else if (!/@(gmail|outlook)\.com$/.test(v.email)) bad('email', 'Only @gmail.com or @outlook.com emails are accepted');
+    // 任何域名都可以（公司邮箱、gmail…），只检查格式：xxx@域名.后缀
+    if (!/^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(v.email) || /\.\./.test(v.email) || /^\.|\.@/.test(v.email)) bad('email', 'Please enter a valid email');
     if (/\D/.test(v.phone)) bad('phone', 'Numbers only \u2014 no dash, space or +60 (e.g. 0122221212)');
     else if (!/^0\d{8,10}$/.test(v.phone)) bad('phone', 'Please enter a valid mobile number starting with 0 (e.g. 0122221212)');
     if (v.job.length < 2) bad('job', 'Please enter your job title');
