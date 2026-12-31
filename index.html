@@ -125,7 +125,7 @@
         <input class="other" id="q9-other" type="text" maxlength="30" placeholder="Please specify" hidden><div class="err"></div></div>
       <div class="q" data-f="q10"><div class="t"><span class="n">10</span>Would your organization be interested in further engagement with our Microsoft team?<span class="hint">You may select more than one.</span></div>
         <div class="opts" data-type="checkbox" data-name="q10"></div><div class="err"></div></div>
-      <div class="q" data-f="comments"><label for="f-comments">Additional Comments / Business Requirements</label>
+      <div class="q" data-f="comments"><label for="f-comments">Additional Comments / Business Requirements<span class="hint">Optional</span></label>
         <textarea id="f-comments" maxlength="100"></textarea><div class="err"></div></div>
     </div>
     <button class="submit" type="submit"><span>
@@ -299,7 +299,6 @@
     if (!/^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(v.email) || /\.\./.test(v.email) || /^\.|\.@/.test(v.email)) bad('email', 'Please enter a valid email');
     if (/\D/.test(v.phone)) bad('phone', 'Numbers only \u2014 no dash, space or +60 (e.g. 0122221212)');
     else if (!/^0\d{8,10}$/.test(v.phone)) bad('phone', 'Please enter a valid contact number starting with 0 (e.g. 0122221212)');
-    if (v.comments.length < 2) bad('comments', 'Please enter your comments');
     QS.forEach(function (k) { v[k] = picked(k); });
     if (v.q7.indexOf(NO_AI) >= 0) v.q7u = '';
     QS.forEach(function (k) {
