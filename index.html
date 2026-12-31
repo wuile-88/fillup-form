@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Microsoft Copilot · Survey</title>
+<title>ASCEND SHOWCASE 2027 · Microsoft Customer Feedback Form</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#E1F2F8">
 <meta name="color-scheme" content="only light">
@@ -11,7 +11,7 @@
 <!--
   手机问卷页（玩家扫「入口 QR」打开）。纯静态：这个文件 + qrcode.js + header.png，放到任何能放网页的地方都能用。
   填完 -> 在手机上生成「个人 QR」（资料就编码在 QR 里，不经过任何服务器）-> 到机器前点 Copilot 标志 -> 给扫码器扫 -> 选盲盒。
-  改了题目 / 选项的话，server.js 里的 Q7 / Q8 / Q9 和 decodeTicket 要跟着改。
+  改了题目 / 选项的话，server.js 里的 SURVEY 和 decodeTicket 要跟着改。
 -->
 <style>
   :root { color-scheme: only light; --ink: #111; --mut: #5d6470; --line: #d9dbe3; --bad: #c4262e; --blue: #2f6fe0; }
@@ -40,8 +40,17 @@
   .opt { display: flex; align-items: flex-start; gap: 11px; padding: 11px 12px; margin: 0 0 7px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; font-size: 15px; line-height: 1.3; cursor: pointer; }
   .opt input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
   .opt.on { border-color: var(--blue); background: #f1f6ff; }
-  #q8-other { margin: 0 0 7px; }
-  #q8-other[hidden] { display: none; }
+  .other { margin: 0 0 7px; }
+  .other[hidden], .q[hidden] { display: none; }
+  .q .sub2 { display: block; margin: 10px 0 5px; font-size: 14px; font-weight: 600; color: var(--mut); }
+  textarea { width: 100%; min-height: 96px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; outline: none; resize: vertical; -webkit-appearance: none; appearance: none; }
+  textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(47,111,224,.18); }
+  .event { margin: 4px 26px 0; font-size: 13px; font-weight: 700; letter-spacing: .12em; color: var(--blue); }
+  h1.title { margin: 2px 26px 10px; font-size: 22px; line-height: 1.2; }
+  .sec { margin: 26px 0 16px; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; color: #fff; background: linear-gradient(100deg, #2b7be4, #7a4fd8 60%, #c22fb8); }
+  .sec:first-child { margin-top: 0; }
+  .lead.small { font-size: 14px; color: var(--mut); }
+  .thanks { margin: 16px 8px 0; font-size: 13px; line-height: 1.45; color: var(--mut); }
   .err { font-size: 13px; font-weight: 600; color: var(--bad); margin-top: 5px; }
   .q.bad input[type=text], .q.bad input[type=email], .q.bad input[type=tel] { border-color: var(--bad); }
   .q.bad .opt { border-color: #e6b3b6; }
@@ -56,7 +65,7 @@
   #ticket .card { padding: 24px 18px 20px; text-align: center; }
   #ticket h2 { margin: 0 0 4px; font-size: 24px; }
   #ticket .sub { margin: 0 0 16px; font-size: 16px; }
-  #qr { width: 100%; max-width: 340px; margin: 0 auto; padding: 10px; background: #fff; border-radius: 16px; border: 1.5px solid var(--line); }
+  #qr { width: 100%; max-width: 400px; margin: 0 auto; padding: 10px; background: #fff; border-radius: 16px; border: 1.5px solid var(--line); }
   #qr svg, #qr img { display: block; width: 100%; height: auto; }
   #qr img { image-rendering: pixelated; filter: none !important; opacity: 1 !important; }
   ol.steps { list-style: none; margin: 20px 4px 0; padding: 0; text-align: left; counter-reset: s; }
@@ -72,28 +81,52 @@
   <img class="hdr" src="header.png" alt="Tec D · A TD SYNNEX Company · Microsoft" width="900" height="168">
 
   <form id="form" novalidate autocomplete="on">
-    <p class="lead">Please take a few minutes to complete the survey.</p>
+    <p class="event">ASCEND SHOWCASE 2027</p>
+    <h1 class="title">Microsoft – Customer Feedback Form</h1>
+    <p class="lead">Thank you for visiting ASCEND SHOWCASE 2027!</p>
+    <p class="lead small">This short survey aims to understand your organization's current Microsoft environment, business challenges and interest in AI-powered solutions, particularly Microsoft Copilot.</p>
     <div class="card">
-      <div class="q" data-f="company"><label for="f-company"><span class="n">Q1</span>Company Name</label>
+      <div class="sec">SECTION 1 – CUSTOMER INFORMATION</div>
+      <div class="q" data-f="company"><label for="f-company"><span class="n">1</span>Company Name</label>
         <input id="f-company" type="text" maxlength="40" autocomplete="organization"><div class="err"></div></div>
-      <div class="q" data-f="first"><label for="f-first"><span class="n">Q2</span>First Name</label>
-        <input id="f-first" type="text" maxlength="25" autocomplete="given-name"><div class="err"></div></div>
-      <div class="q" data-f="last"><label for="f-last"><span class="n">Q3</span>Last Name</label>
-        <input id="f-last" type="text" maxlength="25" autocomplete="family-name"><div class="err"></div></div>
-      <div class="q" data-f="email"><label for="f-email"><span class="n">Q4</span>Work Email</label>
+      <div class="q" data-f="name"><label for="f-name"><span class="n">2</span>Contact Person &amp; Designation</label>
+        <span class="sub2">Name</span>
+        <input id="f-name" type="text" maxlength="40" autocomplete="name"><div class="err"></div></div>
+      <div class="q" data-f="job"><span class="sub2">Job Title</span>
+        <input id="f-job" type="text" maxlength="30" autocomplete="organization-title" aria-label="Job Title"><div class="err"></div></div>
+      <div class="q" data-f="email"><label for="f-email"><span class="n">3</span>Contact Details</label>
+        <span class="sub2">Email</span>
         <input id="f-email" type="email" maxlength="50" autocomplete="email" autocapitalize="off" inputmode="email" placeholder="name@company.com"><div class="err"></div></div>
-      <div class="q" data-f="phone"><label for="f-phone"><span class="n">Q5</span>Mobile Number<span class="hint">Numbers only, e.g. 0122221212</span></label>
-        <input id="f-phone" type="tel" maxlength="11" autocomplete="tel-national" inputmode="numeric" placeholder="0122221212"><div class="err"></div></div>
-      <div class="q" data-f="job"><label for="f-job"><span class="n">Q6</span>Job Title</label>
-        <input id="f-job" type="text" maxlength="30" autocomplete="organization-title"><div class="err"></div></div>
+      <div class="q" data-f="phone"><span class="sub2">Contact Number <span class="hint" style="display:inline">· numbers only, e.g. 0122221212</span></span>
+        <input id="f-phone" type="tel" maxlength="11" autocomplete="tel-national" inputmode="numeric" placeholder="0122221212" aria-label="Contact Number"><div class="err"></div></div>
 
-      <div class="q" data-f="q7"><div class="t"><span class="n">Q7</span>Which AI-powered solutions are you most interested in exploring for your organization?<span class="hint">Multiple selections allowed</span></div>
-        <div class="opts" data-type="checkbox" data-name="q7"></div><div class="err"></div></div>
-      <div class="q" data-f="q8"><div class="t"><span class="n">Q8</span>Which business areas would your organization like to improve through AI?<span class="hint">Multiple selections allowed</span></div>
+      <div class="sec">SECTION 2 – EXISTING MICROSOFT ENVIRONMENT</div>
+      <div class="q" data-f="q4"><div class="t"><span class="n">4</span>Which Microsoft products or solutions is your organization currently using?<span class="hint">You may select more than one.</span></div>
+        <div class="opts" data-type="checkbox" data-name="q4"></div><div class="err"></div></div>
+
+      <div class="sec">SECTION 3 – MICROSOFT COPILOT &amp; AI INTEREST</div>
+      <div class="q" data-f="q5"><div class="t"><span class="n">5</span>Which AI-powered Microsoft solutions are you most interested in exploring?<span class="hint">You may select more than one.</span></div>
+        <div class="opts" data-type="checkbox" data-name="q5"></div>
+        <input class="other" id="q5-other" type="text" maxlength="30" placeholder="Please specify" hidden><div class="err"></div></div>
+      <div class="q" data-f="q6"><div class="t"><span class="n">6</span>Which departments or business areas would benefit most from Microsoft Copilot or AI-powered automation?<span class="hint">You may select more than one.</span></div>
+        <div class="opts" data-type="checkbox" data-name="q6"></div>
+        <input class="other" id="q6-other" type="text" maxlength="30" placeholder="Please specify" hidden><div class="err"></div></div>
+      <div class="q" data-f="q7"><div class="t"><span class="n">7</span>How is your organization currently approaching AI adoption?</div>
+        <div class="opts" data-type="radio" data-name="q7"></div><div class="err"></div></div>
+      <div class="q" data-f="q7u"><div class="t">If interested in Microsoft Copilot, approximately how many employees could potentially benefit from it?</div>
+        <div class="opts" data-type="radio" data-name="q7u"></div><div class="err"></div></div>
+
+      <div class="sec">SECTION 4 – BUSINESS REQUIREMENTS &amp; IMPLEMENTATION</div>
+      <div class="q" data-f="q8"><div class="t"><span class="n">8</span>What is the main business challenges your organization hopes to address through Microsoft Copilot or other Microsoft solutions?<span class="hint">You may select more than one.</span></div>
         <div class="opts" data-type="checkbox" data-name="q8"></div>
-        <input id="q8-other" type="text" maxlength="40" placeholder="Please specify" hidden><div class="err"></div></div>
-      <div class="q" data-f="q9"><div class="t"><span class="n">Q9</span>Would you be interested in exploring how Copilot or Cowork could support your business?</div>
-        <div class="opts" data-type="radio" data-name="q9"></div><div class="err"></div></div>
+        <input class="other" id="q8-other" type="text" maxlength="30" placeholder="Please specify" hidden><div class="err"></div></div>
+      <div class="q" data-f="q9"><div class="t"><span class="n">9</span>What are the main considerations or concerns preventing your organization from adopting Microsoft Copilot or AI solutions?<span class="hint">You may select more than one.</span></div>
+        <div class="opts" data-type="checkbox" data-name="q9"></div>
+        <input class="other" id="q9-other" type="text" maxlength="30" placeholder="Please specify" hidden><div class="err"></div></div>
+      <div class="q" data-f="q10"><div class="t"><span class="n">10</span>Would your organization be interested in further engagement with our Microsoft team?<span class="hint">You may select more than one.</span></div>
+        <div class="opts" data-type="checkbox" data-name="q10"></div><div class="err"></div></div>
+      <div class="q" data-f="comments"><label for="f-comments">Additional Comments / Business Requirements<span class="hint">Optional</span></label>
+        <textarea id="f-comments" maxlength="100"></textarea><div class="err"></div></div>
     </div>
     <button class="submit" type="submit"><span>
       <svg viewBox="0 0 24 24" fill="#555" aria-hidden="true"><path d="M15 3l1.8 5.2L22 10l-5.2 1.8L15 17l-1.8-5.2L8 10l5.2-1.8zM6 13l1.1 2.9L10 17l-2.9 1.1L6 21l-1.1-2.9L2 17l2.9-1.1z"/></svg>
@@ -102,7 +135,9 @@
   </form>
 
   <div id="ticket" hidden>
-    <p class="lead">Thank you for completing the survey!</p>
+    <p class="event">ASCEND SHOWCASE 2027</p>
+    <h1 class="title">Thank you!</h1>
+    <p class="lead">Thank you for your valuable feedback and for taking the time to explore Microsoft's solutions.</p>
     <div class="card">
       <h2 id="t-name"></h2>
       <p class="sub">This is your gift QR code</p>
@@ -113,6 +148,7 @@
         <li>Select one number to get your blind box. Each code works once.</li>
       </ol>
       <p class="tip">Tip: take a screenshot so you don’t lose it.</p>
+      <p class="thanks">We look forward to helping your organization improve productivity, embrace AI-powered innovation and accelerate its digital transformation journey.<br><b>Microsoft – Empowering Every Person and Every Organization to Achieve More.</b></p>
     </div>
     <button id="again" type="button">Wrong details? Fill in again</button>
   </div>
@@ -122,43 +158,73 @@
 <script>
 (function () {
   'use strict';
-  var KEY = 'fp3-ticket';
+  var KEY = 'fp4-ticket';
   var $ = function (id) { return document.getElementById(id); };
-  var TEXT = ['company', 'first', 'last', 'email', 'phone', 'job'];
+  var TEXT = ['company', 'name', 'job', 'email', 'phone', 'comments'];
   var F = {}; TEXT.forEach(function (k) { F[k] = $('f-' + k); });
+  var QS = ['q4', 'q5', 'q6', 'q7', 'q7u', 'q8', 'q9', 'q10'];
+  var CH = '123456789ABCDEFGHJK';                  // 第 n 个选项在个人 QR 里记成 CH[n-1]
 
-  // 选项：顺序必须和 server.js 里的 Q7 / Q8 / Q9 一样（个人 QR 里只存选了第几个）
+  // 选项：顺序必须和 server.js 里的 SURVEY 一样（个人 QR 里只存选了第几个）
   var OPTS = {
-    q7: ['Microsoft Copilot', 'Cowork', 'Both solutions', 'Not sure, would like to learn more'],
-    q8: ['Automating repetitive tasks and workflows', 'Improving employee productivity', 'Enhancing collaboration and communication',
-         'Data analysis and reporting', 'Streamlining business processes', 'Others'],
-    q9: ['Yes, arrange a product demonstration', 'Yes, interested in a free consultation', 'Yes, would like pricing and licensing information',
-         'Interested, but not ready for a discussion', 'Not interested at this stage']
+    q4: ['Microsoft 365 Business (Business Basic / Standard / Premium)', 'Microsoft 365 Enterprise (E3 / E5)', 'Microsoft Teams / SharePoint / Exchange Online',
+         'Microsoft Azure', 'Microsoft Defender (Cybersecurity)', 'Microsoft Entra ID (Identity & Access Management)', 'Microsoft Intune (Device Management)',
+         'Power Platform (Power BI / Power Apps / Power Automate)', 'Windows Server / On-Premises Infrastructure',
+         'Not currently using Microsoft business solutions', 'Not sure'],
+    q5: ['Microsoft 365 Copilot – AI assistance within Word, Excel, PowerPoint, Outlook and Teams.', 'Microsoft Copilot Chat – AI assistance for everyday work and information queries.',
+         'Microsoft Copilot Studio – Building custom AI agents and automating business interactions.', 'Power Automate / AI-powered Workflow Automation',
+         'Azure AI Solutions – Developing and integrating AI into business applications.', 'Microsoft Security Copilot – AI-assisted cybersecurity operations.',
+         'Other AI solutions', 'Not sure – Interested in learning more.'],
+    q6: ['Management / Administration', 'Finance & Accounting', 'Sales & Marketing', 'Human Resources', 'Customer Service / Support', 'IT Department',
+         'Operations / Project Management', 'Legal / Compliance', 'Other'],
+    q7: ['Already using Microsoft Copilot', 'Currently using other AI tools (e.g. ChatGPT or other AI platforms)', 'Evaluating Microsoft Copilot for potential implementation',
+         'Interested in adopting AI but have not started', 'Not currently considering AI adoption'],
+    q7u: ['1–10 users', '11–30 users', '31–50 users', '51–100 users', 'More than 100 users', 'Not yet determined'],
+    q8: ['Employees spend too much time on repetitive tasks.', 'Preparing reports, documents and presentations is time-consuming.', 'Difficulty analysing large amounts of business data.',
+         'Too much time spent managing emails and meetings.', 'Difficulty finding and consolidating internal company information.', 'Need to automate manual business processes.',
+         'Cybersecurity and data protection concerns.', 'Increasing software licensing and IT operational costs.', 'Other'],
+    q9: ['Licensing and subscription costs.', 'Data security and confidentiality.', 'Data privacy and access permissions.', 'Uncertainty about the benefits and return on investment.',
+         'Lack of employee knowledge or AI training.', 'Existing Microsoft 365 environment may require upgrading.', 'Integration with existing business applications.',
+         'Management approval / Budget availability.', 'No major concerns.', 'Other'],
+    q10: ['Microsoft Copilot demonstration using relevant business scenarios.', 'Microsoft Copilot licensing and pricing information.', 'Microsoft 365 licensing review / upgrade.',
+          'Microsoft Copilot adoption and implementation discussion.', 'Microsoft 365 / Teams / SharePoint demonstration.', 'Microsoft Azure / Cloud solutions.',
+          'Microsoft Defender / Cybersecurity solutions.', 'Power Platform / Business Process Automation.', 'No further follow-up required at this time.']
   };
-  var OTHER = '6';                                 // Q8 的第 6 个 = Others
+  var OTHER = { q5: '7', q6: '9', q8: '9', q9: 'A' };                       // 要另外填字的「Other」是第几个
+  var EXCL  = { q4: 'AB', q5: '8', q9: '9', q10: '9' };                      // 「没有 / 不确定」这类：选了它就不能同时选别的
+  var NO_AI = '5';                                                           // Q7 选「Not currently considering AI adoption」时不问人数
   document.querySelectorAll('.opts').forEach(function (box) {
     var name = box.dataset.name;
     OPTS[name].forEach(function (t, i) {
       var l = document.createElement('label'); l.className = 'opt';
-      var inp = document.createElement('input'); inp.type = box.dataset.type; inp.name = name; inp.value = String(i + 1);
+      var inp = document.createElement('input'); inp.type = box.dataset.type; inp.name = name; inp.value = CH[i];
       l.appendChild(inp); l.appendChild(document.createTextNode(t));
       box.appendChild(l);
     });
-    box.addEventListener('change', function () { paint(); setErr(name, ''); });
+    box.addEventListener('change', function (e) {
+      var ex = EXCL[name], t = e.target;
+      if (ex && t && t.checked) {
+        var isEx = ex.indexOf(t.value) >= 0;
+        box.querySelectorAll('input').forEach(function (i) { if (i !== t && (isEx || ex.indexOf(i.value) >= 0)) i.checked = false; });
+      }
+      paint(); setErr(name, '');
+    });
   });
+  function has(name, ch) { var i = document.querySelector('input[name=' + name + '][value="' + ch + '"]'); return !!(i && i.checked); }
   function paint() {
     document.querySelectorAll('.opt').forEach(function (l) { l.classList.toggle('on', l.firstChild.checked); });
-    $('q8-other').hidden = !document.querySelector('input[name=q8][value="' + OTHER + '"]').checked;
+    Object.keys(OTHER).forEach(function (k) { $(k + '-other').hidden = !has(k, OTHER[k]); });
+    document.querySelector('.q[data-f="q7u"]').hidden = has('q7', NO_AI);
   }
   function picked(name) {
     return Array.prototype.map.call(document.querySelectorAll('input[name=' + name + ']:checked'), function (i) { return i.value; }).join('');
   }
-  function setPicked(name, digits) {
-    document.querySelectorAll('input[name=' + name + ']').forEach(function (i) { i.checked = String(digits || '').indexOf(i.value) >= 0; });
+  function setPicked(name, chars) {
+    document.querySelectorAll('input[name=' + name + ']').forEach(function (i) { i.checked = String(chars || '').indexOf(i.value) >= 0; });
   }
 
-  /* ---- 个人 QR 的编码：FP3 + Base32( UTF-8(11 栏用换行隔开) + 2 字节校验 )
-     栏位：编号, company, first, last, email, phone, job, q7, q8, q8 other, q9
+  /* ---- 个人 QR 的编码：FP4 + Base32( UTF-8(19 栏用换行隔开) + 2 字节校验 )
+     栏位：编号, company, name, job, email, phone, q4, q5, q5 other, q6, q6 other, q7, q7 人数, q8, q8 other, q9, q9 other, q10, comments
      只含 A-Z 和 2-7：扫码器当键盘打字时不受键盘布局 / 大小写影响，QR 也可以用省空间的字母数字模式。 ---- */
   var B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   function b32(bytes) {
@@ -191,8 +257,8 @@
     return s;
   }
   function encode(v) {
-    var b = utf8([v.rid, v.company, v.first, v.last, v.email, v.phone, v.job, v.q7, v.q8, v.q8other, v.q9].join('\n'));
-    return 'FP3' + b32(b.concat(sum16(b)));
+    var b = utf8([v.rid, v.company, v.name, v.job, v.email, v.phone, v.q4, v.q5, v.q5other, v.q6, v.q6other, v.q7, v.q7u, v.q8, v.q8other, v.q9, v.q9other, v.q10, v.comments].join('\n'));
+    return 'FP4' + b32(b.concat(sum16(b)));
   }
   function qrHtml(text) {
     var q = qrcode(0, 'L');
@@ -223,26 +289,34 @@
   function validate() {
     var v = {}, first = null;
     function bad(k, m) { setErr(k, m); if (!first) first = k; }
-    ['company', 'first', 'last', 'email', 'phone', 'job', 'q7', 'q8', 'q9'].forEach(function (k) { setErr(k, ''); });
+    TEXT.concat(QS).forEach(function (k) { setErr(k, ''); });
     TEXT.forEach(function (k) { v[k] = F[k].value.replace(/\s+/g, ' ').trim(); });
     if (v.company.length < 2) bad('company', 'Please enter your company name');
-    if (!v.first) bad('first', 'Please enter your first name');
-    if (!v.last) bad('last', 'Please enter your last name');
+    if (v.name.length < 2) bad('name', 'Please enter your name');
+    if (v.job.length < 2) bad('job', 'Please enter your job title');
     v.email = v.email.replace(/\s/g, '').toLowerCase();
     // 任何域名都可以（公司邮箱、gmail…），只检查格式：xxx@域名.后缀
     if (!/^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/.test(v.email) || /\.\./.test(v.email) || /^\.|\.@/.test(v.email)) bad('email', 'Please enter a valid email');
     if (/\D/.test(v.phone)) bad('phone', 'Numbers only \u2014 no dash, space or +60 (e.g. 0122221212)');
-    else if (!/^0\d{8,10}$/.test(v.phone)) bad('phone', 'Please enter a valid mobile number starting with 0 (e.g. 0122221212)');
-    if (v.job.length < 2) bad('job', 'Please enter your job title');
-    v.q7 = picked('q7'); v.q8 = picked('q8'); v.q9 = picked('q9');
-    v.q8other = v.q8.indexOf(OTHER) >= 0 ? $('q8-other').value.replace(/\s+/g, ' ').trim() : '';
-    if (!v.q7) bad('q7', 'Please select at least one');
-    if (!v.q8) bad('q8', 'Please select at least one');
-    else if (v.q8.indexOf(OTHER) >= 0 && !v.q8other) bad('q8', 'Please specify \u201cOthers\u201d');
-    if (!v.q9) bad('q9', 'Please select one');
+    else if (!/^0\d{8,10}$/.test(v.phone)) bad('phone', 'Please enter a valid contact number starting with 0 (e.g. 0122221212)');
+    QS.forEach(function (k) { v[k] = picked(k); });
+    if (v.q7.indexOf(NO_AI) >= 0) v.q7u = '';
+    QS.forEach(function (k) {
+      var radio = k === 'q7' || k === 'q7u';
+      if (k === 'q7u' && v.q7.indexOf(NO_AI) >= 0) return;
+      if (!v[k]) return bad(k, radio ? 'Please select one' : 'Please select at least one');
+      if (OTHER[k]) {
+        v[k + 'other'] = v[k].indexOf(OTHER[k]) >= 0 ? $(k + '-other').value.replace(/\s+/g, ' ').trim() : '';
+        if (v[k].indexOf(OTHER[k]) >= 0 && !v[k + 'other']) bad(k, 'Please specify \u201cOther\u201d');
+      }
+    });
+    Object.keys(OTHER).forEach(function (k) { if (v[k + 'other'] === undefined) v[k + 'other'] = ''; });
     if (first) {
       var q = document.querySelector('.q[data-f="' + first + '"]');
-      if (F[first]) F[first].focus({ preventScroll: true });
+      // 错误的顺序按页面上的先后来（文字栏和选择题是分开检查的）
+      var all = document.querySelectorAll('.q.bad'); if (all.length) q = all[0];
+      var inp = q.querySelector('input[type=text], input[type=email], input[type=tel]');
+      if (inp && !inp.hidden && !q.querySelector('.opts')) inp.focus({ preventScroll: true });
       q.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return null;
     }
@@ -263,14 +337,14 @@
       setErr(k, '');
     });
   });
-  $('q8-other').addEventListener('input', function () { setErr('q8', ''); });
+  Object.keys(OTHER).forEach(function (k) { $(k + '-other').addEventListener('input', function () { setErr(k, ''); }); });
 
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     var v = validate();
     if (!v) return;
     v.rid = rid();
-    var t = { name: v.first, code: encode(v), form: v };
+    var t = { name: v.name, code: encode(v), form: v };
     try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (err) {}
     if (document.activeElement) document.activeElement.blur();
     showTicket(t);
@@ -280,8 +354,8 @@
     try { t = JSON.parse(localStorage.getItem(KEY) || 'null'); localStorage.removeItem(KEY); } catch (err) {}
     if (t && t.form) {
       TEXT.forEach(function (k) { F[k].value = t.form[k] || ''; });
-      setPicked('q7', t.form.q7); setPicked('q8', t.form.q8); setPicked('q9', t.form.q9);
-      $('q8-other').value = t.form.q8other || '';
+      QS.forEach(function (k) { setPicked(k, t.form[k]); });
+      Object.keys(OTHER).forEach(function (k) { $(k + '-other').value = t.form[k + 'other'] || ''; });
       paint();
     }
     showForm();
@@ -291,9 +365,10 @@
   // 关掉页面再打开：还是显示上次那个码（不然玩家走到机器前码没了）
   try {
     var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (saved && /^FP3[A-Z2-7]{20,}$/.test(saved.code)) showTicket(saved);
+    if (saved && /^FP4[A-Z2-7]{20,}$/.test(saved.code)) showTicket(saved);
   } catch (err) {}
-  try { localStorage.removeItem('fp2-ticket'); } catch (err) {}
+  try { localStorage.removeItem('fp2-ticket'); localStorage.removeItem('fp3-ticket'); } catch (err) {}
+  paint();
 })();
 </script>
 </body>
